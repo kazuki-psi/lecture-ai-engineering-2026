@@ -68,7 +68,7 @@
 2026-12-02T11:48:22.768000+00:00 2026/12/02/[$LATEST]1d517ec6990c41fcb92008f48dc587d8 REPORT RequestId: 8a30c80c-8cf9-4dab-9452-e2f70bfa6fe7    Duration: 3019.44 ms  Billed Duration: 3374 ms        Memory Size: 128 MB     Max Memory Used: 90 MB  Init Duration: 354.09 ms
 ```
 
-- 気づき・疑問：
+- 気づき・疑問：指示どうりに進めたら完了することはできたが、何がどう動いているのかよくわからないまま終わってしまった印象。宿題で理解を深めたい。
 
 ## 宿題
 
@@ -77,8 +77,30 @@
 - どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
 - やったこと：
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+     - 動作：時刻は、2026-12-02T11:48:21.647000+00:00。モデルは、us.amazon.nova-lite-v1:0、トークン数はinputTokens": 2, "outputTokens": 26。実行時間は3019.44 ms。
+     - 公開範囲：URLは誰でも開ける。ログインできるのはallowed_emailsにあるもののみ。画面には Create Account のタブはなく、allowed_emails にないアドレスでは、サインアップもログインもできない。ログインしないとチャットはできない。
+     - 構成：
+     ```  
+    画面の配信：CloudFront（aws_cloudfront_distribution.website）
+    画面ファイルの保存：S3（aws_s3_bucket.website、aws_s3_object.index_html、aws_s3_object.frontend[...]、aws_s3_object.config_js）
+    利用者の認証：Cognito（aws_cognito_user_pool.chatbot、aws_cognito_user_pool_client.chatbot、aws_cognito_user.allowed[0]）
+    API の入口：API Gateway（aws_api_gateway_rest_api.chatbot、aws_api_gateway_resource.chat、aws_api_gateway_method.chat_post、aws_api_gateway_authorizer.cognito など）
+    アプリの処理：Lambda（aws_lambda_function.chat）
+    回答の生成：Lambda から Bedrock を呼び出す。モデル呼び出し権限は aws_iam_role_policy.chat_lambda_bedrock で設定している（Bedrock 自体のリソースはこの state にはない）
+    ログ：CloudWatch Logs（aws_cloudwatch_log_group.chat_lambda）
+    ```
+     - 月額試算：
+     ```
+     1か月の質問数は、
+     利用者 100 人 × 1 日 10 回 × 20 日 = 20,000 回と仮定
+     1 回あたりの入力・出力のトークン数は、3回のchatの平均で入力105.33、出力248
+     入力単価$0.06、出力単価$0.24
+     推論の月額 = 質問数 ×（入力トークン数 × 入力単価 ＋ 出力トークン数 × 出力単価）
+     = 2.107×$0.06+4.96×$0.24=$0.1264+$1.1904=$1.3168≈$1.32
+     推論料金は約$1.32/月
+     ```
+- AI ツールを使った箇所と、自分で確かめた範囲：公開範囲はcopilotに質問ののち、problem.mdで確かめた。構成はlistの出力をcopilotに要約してもらった。月額試算の単価などは自分で確かめた。
+- 気づき・疑問：構成はわかったが、それぞれのサービスの詳細までは理解できていないので疑問は残る。チャットの入出力は実際どのくらいのトークン数がどうなるかはわからないと思った。
 
 ### 実装 の記録
 
